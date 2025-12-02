@@ -27,12 +27,14 @@ class MovieViewModel(private val movieRepository: MovieRepository) : ViewModel()
         viewModelScope.launch(Dispatchers.IO) {
             movieRepository.fetchMovies()
                 .catch { exception ->
-                    // catch operator catches exceptions from Flow
                     _error.value = "An exception occurred: ${exception.message}"
                 }
-                .collect { list ->
-                    // collect receives emitted values from Flow
-                    _popularMovies.value = list
+                .collect { movies ->
+
+                    val filtered = movies
+                        .sortedByDescending { it.popularity }   // descending popularity
+
+                    _popularMovies.value = filtered
                 }
         }
     }
