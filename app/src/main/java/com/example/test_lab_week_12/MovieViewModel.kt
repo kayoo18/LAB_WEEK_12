@@ -1,31 +1,39 @@
 package com.example.test_lab_week_12
 
-import androidx.lifecycle.LiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.test_lab_week_12.model.Movie
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 
 class MovieViewModel(private val movieRepository: MovieRepository) : ViewModel() {
+
+    // StateFlow to replace LiveData
+    private val _popularMovies = MutableStateFlow(emptyList<Movie>())
+    val popularMovies: StateFlow<List<Movie>> = _popularMovies
+
+    private val _error = MutableStateFlow("")
+    val error: StateFlow<String> = _error
 
     init {
         fetchPopularMovies()
     }
 
-    // LiveData untuk list film
-    val popularMovies: LiveData<List<Movie>>
-        get() = movieRepository.movies
-
-    // LiveData untuk error message
-    val error: LiveData<String>
-        get() = movieRepository.error
-
-    // fetch data film dari API
+    // fetch movies using Flow
     private fun fetchPopularMovies() {
-        // Jalankan coroutine di thread IO (sesuai modul)
         viewModelScope.launch(Dispatchers.IO) {
             movieRepository.fetchMovies()
+                .catch { exception ->
+                    // catch operator catches exceptions from Flow
+                    _error.value = "An exception occurred: ${exception.message}"
+                }
+                .collect { list ->
+                    // collect receives emitted values from Flow
+                    _popularMovies.value = list
+                }
         }
     }
 }
